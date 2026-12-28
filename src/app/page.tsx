@@ -5,24 +5,22 @@ import {
   ArrowUpRight,
   Bell,
   ChevronDown,
-  CircleHelp,
   Clock3,
   Command,
   Cpu,
   Database,
   FileUp,
   GitBranch,
-  LayoutDashboard,
   MoreHorizontal,
   Search,
   Server,
   Settings2,
   ShieldCheck,
-  Sparkles,
   TriangleAlert,
-  Workflow,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { TracerSidebar } from "@/components/tracer-sidebar";
 
 type Incident = {
   id: string;
@@ -35,14 +33,6 @@ type Incident = {
   color: string;
 };
 
-const navigation: { label: string; icon: LucideIcon; active?: boolean; badge?: string }[] = [
-  { label: "Overview", icon: LayoutDashboard, active: true },
-  { label: "Investigations", icon: TriangleAlert, badge: "3" },
-  { label: "Log Explorer", icon: Search },
-  { label: "Service Map", icon: Workflow },
-  { label: "AI Analysis", icon: Sparkles },
-];
-
 const incidents: Incident[] = [
   { id: "INC-2481", title: "Elevated checkout latency", service: "checkout-api", status: "Investigating", severity: "Critical", updated: "4 min ago", initials: "CH", color: "violet" },
   { id: "INC-2479", title: "Payment webhook delivery failures", service: "payment-worker", status: "Investigating", severity: "High", updated: "18 min ago", initials: "MK", color: "blue" },
@@ -50,54 +40,10 @@ const incidents: Incident[] = [
   { id: "INC-2472", title: "Unexpected 5xx spike in EU region", service: "edge-gateway", status: "Resolved", severity: "Medium", updated: "2 hr ago", initials: "JD", color: "amber" },
 ];
 
-function Brand() {
-  return (
-    <a className="flex items-center gap-3 px-1" href="#overview" aria-label="Tracer overview">
-      <span className="brand-mark"><Activity size={19} strokeWidth={2.5} /></span>
-      <span className="text-[17px] font-semibold tracking-[-0.04em] text-white">tracer<span className="text-cyan-400">.</span></span>
-    </a>
-  );
-}
-
-function Sidebar() {
-  return (
-    <aside className="sidebar flex w-[252px] shrink-0 flex-col border-r border-white/[0.07] px-4 py-6">
-      <Brand />
-      <button className="workspace-switch mt-8 flex w-full items-center gap-3 rounded-lg border border-white/[0.08] bg-white/[0.025] p-3 text-left transition hover:bg-white/[0.05]">
-        <span className="workspace-avatar">A</span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-[12px] font-medium text-slate-200">Acme Engineering</span><span className="mt-0.5 block text-[10px] text-slate-500">Free workspace</span></span>
-        <ChevronDown size={14} className="text-slate-500" />
-      </button>
-      <p className="eyebrow mb-2 mt-9 px-3">WORKSPACE</p>
-      <nav className="flex flex-col gap-1" aria-label="Main navigation">
-        {navigation.map(({ label, icon: Icon, active, badge }) => (
-          <a key={label} href="#" className={`nav-link ${active ? "nav-link-active" : ""}`} aria-current={active ? "page" : undefined}>
-            <Icon size={17} strokeWidth={1.8} /><span className="flex-1">{label}</span>
-            {badge && <span className="nav-badge">{badge}</span>}
-          </a>
-        ))}
-      </nav>
-      <p className="eyebrow mb-2 mt-9 px-3">PREFERENCES</p>
-      <nav className="flex flex-col gap-1" aria-label="Preferences">
-        <a href="#" className="nav-link"><Settings2 size={17} strokeWidth={1.8} /><span>Settings</span></a>
-        <a href="#" className="nav-link"><CircleHelp size={17} strokeWidth={1.8} /><span>Help &amp; docs</span></a>
-      </nav>
-      <div className="mt-auto rounded-xl border border-cyan-400/10 bg-cyan-400/[0.035] p-4">
-        <div className="mb-2 flex items-center gap-2 text-cyan-300"><Sparkles size={15} /><span className="text-[11px] font-semibold">Tracer AI</span></div>
-        <p className="text-[11px] leading-[1.65] text-slate-400">Connect your logs to uncover the signals behind every incident.</p>
-        <a href="#upload" className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-cyan-300 hover:text-cyan-200">Get started <ArrowRight size={12} /></a>
-      </div>
-      <button className="mt-5 flex items-center gap-3 rounded-lg p-2 text-left hover:bg-white/[0.04]">
-        <span className="profile-avatar">CP</span><span className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-slate-200">Chinmay Patil</span><span className="mt-0.5 block text-[10px] text-slate-500">Admin</span></span><MoreHorizontal size={17} className="text-slate-500" />
-      </button>
-    </aside>
-  );
-}
-
 function Topbar() {
   return (
     <header className="topbar flex h-[68px] items-center justify-between border-b border-white/[0.07] px-5 sm:px-8 lg:px-10">
-      <div className="flex items-center gap-3"><span className="mobile-brand"><Brand /></span><span className="hidden h-4 w-px bg-white/10 sm:block" /><span className="text-[12px] text-slate-400">Workspace <span className="mx-1 text-slate-600">/</span> <span className="text-slate-200">Overview</span></span></div>
+      <div className="flex items-center gap-3"><span className="mobile-brand"><Link className="flex items-center gap-2" href="/"><span className="brand-mark"><Activity size={16} strokeWidth={2.5} /></span><span className="text-[15px] font-semibold tracking-[-0.04em] text-white">tracer<span className="text-cyan-400">.</span></span></Link></span><span className="hidden h-4 w-px bg-white/10 sm:block" /><span className="text-[12px] text-slate-400">Workspace <span className="mx-1 text-slate-600">/</span> <span className="text-slate-200">Overview</span></span></div>
       <div className="flex items-center gap-2 sm:gap-3">
         <label className="top-search hidden items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.025] px-3 sm:flex"><Search size={14} className="text-slate-500" /><input aria-label="Search Tracer" placeholder="Search anything..." /><kbd><Command size={10} /> K</kbd></label>
         <button className="icon-button" aria-label="Notifications"><Bell size={17} /><i /></button>
@@ -149,7 +95,7 @@ function UploadLogsPanel() {
     <section id="upload" className="upload-panel relative flex flex-col justify-between overflow-hidden rounded-xl border border-cyan-400/[0.13] bg-[#101923] p-5 sm:flex-row sm:items-center sm:px-6">
       <div className="upload-glow" />
       <div className="relative z-[1] flex items-start gap-4"><span className="upload-icon"><FileUp size={19} /></span><div><h2 className="text-[12px] font-semibold text-slate-100">Start a new investigation</h2><p className="mt-1.5 max-w-[440px] text-[10px] leading-5 text-slate-400">Bring your application logs together and give your team the context to find the root cause faster.</p><div className="mt-3 flex flex-wrap gap-2"><span className="format-tag">JSON</span><span className="format-tag">CSV</span><span className="format-tag">TXT</span><span className="flex items-center gap-1 text-[9px] text-slate-500"><ShieldCheck size={11} /> Your data stays private</span></div></div></div>
-      <button type="button" className="upload-button relative z-[1] mt-5 inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-cyan-400 px-4 py-2.5 text-[10px] font-semibold text-[#08141c] transition hover:bg-cyan-300 sm:mt-0 sm:self-center"><FileUp size={14} /> Upload logs <ArrowRight size={13} /></button>
+      <Link href="/logs" className="upload-button relative z-[1] mt-5 inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-cyan-400 px-4 py-2.5 text-[10px] font-semibold text-[#08141c] transition hover:bg-cyan-300 sm:mt-0 sm:self-center"><FileUp size={14} /> Upload logs <ArrowRight size={13} /></Link>
     </section>
   );
 }
@@ -157,7 +103,7 @@ function UploadLogsPanel() {
 export default function Home() {
   return (
     <div id="overview" className="app-shell min-h-screen text-slate-100">
-      <Sidebar />
+      <TracerSidebar activePage="overview" />
       <div className="main-column min-w-0 flex-1"><Topbar />
         <main className="dashboard-content mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8 sm:py-10 lg:px-10">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
@@ -189,7 +135,6 @@ export default function Home() {
           <footer className="mt-8 flex items-center justify-between border-t border-white/[0.06] pt-4"><span className="text-[9px] text-slate-600">Tracer <span className="mx-1">·</span> Incident intelligence for modern teams</span><span className="flex items-center gap-1 text-[9px] text-slate-600"><Cpu size={11} /> All systems nominal</span></footer>
         </main>
       </div>
-      <div className="mobile-nav">{navigation.slice(0, 5).map(({ label, icon: Icon, active }) => <a key={label} href="#" className={active ? "mobile-nav-active" : ""}><Icon size={17} /><span>{label === "Investigations" ? "Incidents" : label === "Log Explorer" ? "Logs" : label === "Service Map" ? "Services" : label === "AI Analysis" ? "AI" : label}</span></a>)}</div>
     </div>
   );
 }
