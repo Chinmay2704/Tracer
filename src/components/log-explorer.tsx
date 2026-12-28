@@ -24,6 +24,7 @@ import { TracerSidebar } from "@/components/tracer-sidebar";
 import { IncidentResults } from "@/components/incident-results";
 import { detectIncidents } from "@/lib/incident-detection/engine";
 import type { IncidentCandidate } from "@/lib/incident-detection/types";
+import { useIncidentManagement } from "@/components/incident-management-provider";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const PAGE_SIZE = 100;
@@ -80,6 +81,12 @@ export function LogExplorer() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const logs = analysis?.logs ?? EMPTY_LOGS;
   const incidents = analysis?.incidents ?? EMPTY_INCIDENTS;
+  const {
+    incidents: managedIncidents,
+    hydrated: incidentStoreReady,
+    persistenceWarning,
+    createIncident,
+  } = useIncidentManagement();
 
   async function processFile(candidate: File) {
     const requestId = ++processingRequestRef.current;
@@ -186,6 +193,7 @@ export function LogExplorer() {
           <Link href="/" className="logs-back-link"><ArrowLeft size={14} /> <span>Back to overview</span></Link>
         </header>
         <div className="logs-content mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8 sm:py-10 lg:px-10">
+          {persistenceWarning && <div className="incident-storage-warning" role="status"><CircleAlert size={14} /><span>{persistenceWarning}</span></div>}
           <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
             <div><div className="mb-2 flex items-center gap-2"><span className="logs-heading-icon"><Search size={14} /></span><span className="eyebrow">OBSERVABILITY</span></div><h1 className="text-[26px] font-semibold tracking-[-0.045em] text-white sm:text-[29px]">Log Explorer</h1><p className="mt-2 max-w-[560px] text-[11px] leading-5 text-slate-400">Inspect application logs, filter by severity, and search across services and messages. Files are processed in your browser.</p></div>
             {file && <button type="button" className="logs-remove-button" onClick={removeFile}><Trash2 size={13} /> Remove file</button>}
@@ -203,7 +211,7 @@ export function LogExplorer() {
             <SummaryCard title="Warnings" value={counts.warnings} tone="summary-amber" icon={ShieldCheck} />
           </section>
 
-          {state === "complete" && <IncidentResults incidents={incidents} />}
+          {state === "complete" && <IncidentResults incidents={incidents} managedIncidents={managedIncidents} ready={incidentStoreReady} onCreate={(candidate) => createIncident(candidate, logs)} />}
 
           <section className="log-table-panel overflow-hidden rounded-xl border border-white/[0.07] bg-[#101722]">
             <div className="flex flex-col gap-4 border-b border-white/[0.06] px-4 py-4 sm:px-5">

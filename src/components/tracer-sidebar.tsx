@@ -22,10 +22,10 @@ type NavigationItem = {
   badge?: string;
 };
 
-export function TracerSidebar({ activePage }: { activePage: "overview" | "logs" }) {
+export function TracerSidebar({ activePage }: { activePage: "overview" | "logs" | "incidents" }) {
   const navigation: NavigationItem[] = [
     { label: "Overview", icon: LayoutDashboard, href: "/", active: activePage === "overview" },
-    { label: "Investigations", icon: TriangleAlert, href: "#", badge: "3" },
+    { label: "Investigations", icon: TriangleAlert, href: "/incidents", active: activePage === "incidents" },
     { label: "Log Explorer", icon: Search, href: "/logs", active: activePage === "logs" },
     { label: "Service Map", icon: Workflow, href: "#" },
     { label: "AI Analysis", icon: Sparkles, href: "#" },
