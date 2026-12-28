@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { detectIncidents } from "../src/lib/incident-detection/engine.ts";
+import { parseLogContent } from "../src/lib/log-parser.ts";
 
 function log(id, overrides = {}) {
   return {
@@ -116,4 +117,23 @@ test("generates deterministic candidate IDs regardless of input order", () => {
 test("rejects invalid detection configuration", () => {
   assert.throws(() => detectIncidents([], { windowMs: -1 }), /windowMs/);
   assert.throws(() => detectIncidents([], { minOccurrences: 0 }), /minOccurrences/);
+});
+
+test("replaces the prior parsed-file analysis with results from the current file", () => {
+  function analyze(content, format) {
+    const logs = parseLogContent(content, format);
+    return { logs, incidents: detectIncidents(logs) };
+  }
+
+  let currentAnalysis = analyze(JSON.stringify([
+    log("old-1", { timestamp: "2026-12-17T10:00:00.000Z" }),
+    log("old-2", { timestamp: "2026-12-17T10:01:00.000Z" }),
+  ]), "json");
+  assert.equal(currentAnalysis.incidents.length, 1);
+  assert.equal(currentAnalysis.incidents[0].occurrenceCount, 2);
+
+  currentAnalysis = analyze("level,service,message\nINFO,api,request completed", "csv");
+  assert.equal(currentAnalysis.logs.length, 1);
+  assert.deepEqual(currentAnalysis.incidents, []);
+  assert.ok(currentAnalysis.incidents.every((incident) => !incident.evidence.some(({ logId }) => logId.startsWith("old-"))));
 });

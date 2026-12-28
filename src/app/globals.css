@@ -151,6 +151,27 @@ button { cursor: pointer; }
 .logs-empty-state { display: flex; min-height: 220px; flex-direction: column; align-items: center; justify-content: center; padding: 30px 18px; text-align: center; }.logs-empty-state h3 { margin-top: 13px; color: #d4dde8; font-size: 11px; font-weight: 600; }.logs-empty-state p { margin-top: 6px; color: #748196; font-size: 10px; line-height: 1.6; }.logs-empty-state > svg { margin-bottom: 7px; }.empty-state-icon { width: 37px; height: 37px; }.empty-error { border-color: rgb(248 113 113 / 14%); background: rgb(248 113 113 / 6%); color: #e88888; }
 .logs-privacy-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; color: #58677b; font-size: 9px; }.logs-privacy-note svg { color: #5a9e8d; }
 
+.incident-results-panel { margin-bottom: 20px; overflow: hidden; border: 1px solid rgb(255 255 255 / 7%); border-radius: 11px; background: #101722; }
+.incident-results-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgb(255 255 255 / 6%); padding: 14px 16px; }
+.incident-results-title { display: flex; align-items: center; gap: 8px; }.incident-results-title h2 { color: #e4ebf3; font-size: 12px; font-weight: 600; }
+.incident-results-icon { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid rgb(248 113 113 / 12%); border-radius: 7px; background: rgb(248 113 113 / 6%); color: #e88383; }
+.incident-results-count { display: grid; min-width: 20px; height: 19px; place-items: center; border: 1px solid rgb(248 113 113 / 14%); border-radius: 5px; background: rgb(248 113 113 / 6%); padding: 0 5px; color: #e99090; font-size: 9px; font-weight: 600; }
+.incident-results-header > div > p { margin-top: 4px; color: #718095; font-size: 9px; }
+.incident-detection-note { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: #718a89; font-size: 9px; }.incident-detection-note svg { color: #62b69e; }
+.detected-incident-list { display: flex; flex-direction: column; }
+.detected-incident + .detected-incident { border-top: 1px solid rgb(255 255 255 / 5%); }
+.detected-incident-summary { display: grid; min-height: 66px; grid-template-columns: 18px auto minmax(150px, 1fr) auto minmax(175px, auto); align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; list-style: none; transition: background .15s; }
+.detected-incident-summary::-webkit-details-marker { display: none; }.detected-incident-summary:hover { background: rgb(255 255 255 / 2%); }
+.incident-expand-icon { display: grid; width: 18px; height: 18px; place-items: center; color: #78869a; transition: transform .15s; }.detected-incident[open] .incident-expand-icon { transform: rotate(180deg); }
+.incident-result-severity { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgb(248 113 113 / 14%); border-radius: 5px; background: rgb(248 113 113 / 5%); padding: 4px 7px; color: #e88b8b; font-size: 8px; font-weight: 700; letter-spacing: .04em; }
+.incident-result-severity > span { width: 5px; height: 5px; border-radius: 50%; background: #e87878; box-shadow: 0 0 6px rgb(232 120 120 / 30%); }
+.detected-incident-main { display: flex; min-width: 0; flex-direction: column; gap: 4px; }.detected-incident-message { overflow: hidden; color: #d3dce7; font-size: 10px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }.detected-incident-service { overflow: hidden; color: #73849a; font-family: var(--font-geist-mono), monospace; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.incident-occurrence { display: flex; align-items: baseline; gap: 4px; color: #738196; font-size: 9px; white-space: nowrap; }.incident-occurrence strong { color: #dce5ef; font-size: 12px; font-weight: 600; }
+.incident-time-range { display: flex; align-items: center; gap: 7px; color: #6e7c90; }.incident-time-range > svg { flex: 0 0 auto; }.incident-time-range > span { display: flex; flex-direction: column; gap: 3px; overflow: hidden; color: #8795a8; font-family: var(--font-geist-mono), monospace; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }.incident-time-range > span > span { overflow: hidden; text-overflow: ellipsis; }
+.incident-evidence { border-top: 1px solid rgb(255 255 255 / 5%); background: rgb(7 12 18 / 42%); padding: 11px 16px 13px 47px; }.incident-evidence-heading { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; color: #96a4b6; font-size: 9px; font-weight: 600; }.incident-evidence-heading svg { color: #7393ae; }.incident-evidence-count { border-radius: 4px; background: rgb(255 255 255 / 5%); padding: 2px 5px; color: #8694a7; font-size: 8px; }
+.incident-evidence-row { display: grid; grid-template-columns: minmax(80px, 160px) minmax(0, 1fr); gap: 12px; border-top: 1px solid rgb(255 255 255 / 4%); padding: 7px 0; }.evidence-log-id { overflow: hidden; color: #78bfca; font-family: var(--font-geist-mono), monospace; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }.evidence-timestamp { overflow: hidden; color: #77869a; font-family: var(--font-geist-mono), monospace; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.incident-no-results { display: flex; align-items: center; gap: 11px; padding: 19px 17px; }.incident-no-results > span { display: grid; width: 31px; height: 31px; flex: 0 0 auto; place-items: center; border: 1px solid rgb(52 211 153 / 12%); border-radius: 8px; background: rgb(52 211 153 / 5%); color: #62b99b; }.incident-no-results strong { color: #c8d4e0; font-size: 10px; font-weight: 600; }.incident-no-results p { margin-top: 4px; color: #718095; font-size: 9px; }
+
 @media (max-width: 767px) {
   .logs-content { padding-bottom: 88px; }
   .logs-back-link { min-height: 32px; padding: 6px 8px; }
@@ -159,6 +180,11 @@ button { cursor: pointer; }
   .log-dropzone-compact > div { gap: 10px; }
   .log-dropzone-compact .browse-button { margin-left: auto; }
   .log-summary-card { min-height: 68px; }
+  .detected-incident-summary { grid-template-columns: 18px auto minmax(0, 1fr) auto; gap: 8px; padding: 11px 12px; }
+  .detected-incident-main { grid-column: 3 / 5; }
+  .incident-occurrence { grid-column: 3; }
+  .incident-time-range { grid-column: 3 / 5; }
+  .incident-evidence { padding-left: 38px; }
 }
 
 @media (max-width: 420px) {

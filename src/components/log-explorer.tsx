@@ -21,10 +21,15 @@ import type { ChangeEvent, DragEvent } from "react";
 import { filterLogs, parseLogContent, sortLogsByTimestamp } from "@/lib/log-parser";
 import type { LogFormat, LogSeverity, ParsedLog } from "@/lib/log-parser";
 import { TracerSidebar } from "@/components/tracer-sidebar";
+import { IncidentResults } from "@/components/incident-results";
+import { detectIncidents } from "@/lib/incident-detection/engine";
+import type { IncidentCandidate } from "@/lib/incident-detection/types";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const PAGE_SIZE = 100;
 const SEVERITIES: Exclude<LogSeverity, "UNKNOWN">[] = ["ERROR", "WARN", "INFO", "DEBUG"];
+const EMPTY_LOGS: ParsedLog[] = [];
+const EMPTY_INCIDENTS: IncidentCandidate[] = [];
 
 type ProcessingState = "idle" | "reading" | "parsing" | "complete" | "error";
 
@@ -62,8 +67,9 @@ function SummaryCard({ title, value, tone, icon: Icon }: { title: string; value:
 
 export function LogExplorer() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const processingRequestRef = useRef(0);
   const [file, setFile] = useState<File | null>(null);
-  const [logs, setLogs] = useState<ParsedLog[]>([]);
+  const [analysis, setAnalysis] = useState<{ logs: ParsedLog[]; incidents: IncidentCandidate[] } | null>(null);
   const [state, setState] = useState<ProcessingState>("idle");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
@@ -72,10 +78,13 @@ export function LogExplorer() {
   const [selectedSeverities, setSelectedSeverities] = useState<LogSeverity[]>([]);
   const [ascending, setAscending] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const logs = analysis?.logs ?? EMPTY_LOGS;
+  const incidents = analysis?.incidents ?? EMPTY_INCIDENTS;
 
   async function processFile(candidate: File) {
+    const requestId = ++processingRequestRef.current;
     setError("");
-    setLogs([]);
+    setAnalysis(null);
     setQuery("");
     setSelectedSeverities([]);
     setVisibleCount(PAGE_SIZE);
@@ -104,15 +113,22 @@ export function LogExplorer() {
     setState("reading");
     setProgress(0);
     try {
-      const contents = await readFile(candidate, setProgress);
+      const contents = await readFile(candidate, (nextProgress) => {
+        if (requestId === processingRequestRef.current) setProgress(nextProgress);
+      });
+      if (requestId !== processingRequestRef.current) return;
       setState("parsing");
       setProgress(100);
       await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+      if (requestId !== processingRequestRef.current) return;
       const parsed = parseLogContent(contents, format);
-      setLogs(parsed);
+      const detected = detectIncidents(parsed);
+      if (requestId !== processingRequestRef.current) return;
+      setAnalysis({ logs: parsed, incidents: detected });
       setState("complete");
     } catch (reason) {
-      setLogs([]);
+      if (requestId !== processingRequestRef.current) return;
+      setAnalysis(null);
       setState("error");
       setError(reason instanceof Error ? reason.message : "The file could not be processed.");
     }
@@ -132,8 +148,9 @@ export function LogExplorer() {
   }
 
   function removeFile() {
+    processingRequestRef.current += 1;
     setFile(null);
-    setLogs([]);
+    setAnalysis(null);
     setError("");
     setState("idle");
     setProgress(0);
@@ -185,6 +202,8 @@ export function LogExplorer() {
             <SummaryCard title="Errors" value={counts.errors} tone="summary-rose" icon={CircleAlert} />
             <SummaryCard title="Warnings" value={counts.warnings} tone="summary-amber" icon={ShieldCheck} />
           </section>
+
+          {state === "complete" && <IncidentResults incidents={incidents} />}
 
           <section className="log-table-panel overflow-hidden rounded-xl border border-white/[0.07] bg-[#101722]">
             <div className="flex flex-col gap-4 border-b border-white/[0.06] px-4 py-4 sm:px-5">
