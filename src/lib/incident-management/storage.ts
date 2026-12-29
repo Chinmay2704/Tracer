@@ -1,9 +1,9 @@
 import type { ParsedLog, LogSeverity } from "../log-parser.ts";
 import type { IncidentCandidate } from "../incident-detection/types.ts";
-import type { ManagedIncident } from "./types.ts";
+import type { IncidentActivity, IncidentPriority, IncidentStatus, ManagedIncident } from "./types.ts";
 
 const STORAGE_KEY = "tracer.managed-incidents.v1";
-const STORAGE_VERSION = 1;
+const STORAGE_VERSION = 2;
 
 export type IncidentStorage = Pick<Storage, "getItem" | "setItem">;
 export type IncidentStorageRead = { incidents: ManagedIncident[]; warning: string | null };
@@ -58,10 +58,32 @@ function isParsedLog(value: unknown): value is ParsedLog {
     && typeof value.message === "string";
 }
 
-function isManagedIncident(value: unknown): value is ManagedIncident {
+function isStatus(value: unknown): value is IncidentStatus {
+  return value === "Open" || value === "Investigating" || value === "Resolved";
+}
+
+function isPriority(value: unknown): value is IncidentPriority {
+  return value === "Critical" || value === "High" || value === "Medium" || value === "Low";
+}
+
+function isActivity(value: unknown): value is IncidentActivity {
+  if (!isRecord(value) || typeof value.id !== "string" || !value.id || typeof value.description !== "string"
+    || typeof value.timestamp !== "string" || !Number.isFinite(Date.parse(value.timestamp))) return false;
+  switch (value.type) {
+    case "created": return true;
+    case "status_changed": return isStatus(value.previousStatus) && isStatus(value.newStatus);
+    case "resolved": return isStatus(value.previousStatus) && value.newStatus === "Resolved";
+    case "priority_changed": return isPriority(value.previousPriority) && isPriority(value.newPriority);
+    case "note_added": return typeof value.note === "string";
+    case "note_updated": return typeof value.previousNote === "string" && typeof value.note === "string";
+    default: return false;
+  }
+}
+
+function isManagedIncidentBase(value: unknown): value is Omit<ManagedIncident, "activity"> & { activity?: unknown } {
   if (!isRecord(value) || !isCandidate(value.candidate)) return false;
-  const validStatus = value.status === "Open" || value.status === "Investigating" || value.status === "Resolved";
-  const validPriority = value.priority === "Critical" || value.priority === "High" || value.priority === "Medium" || value.priority === "Low";
+  const validStatus = isStatus(value.status);
+  const validPriority = isPriority(value.priority);
   return typeof value.id === "string"
     && value.id.length > 0
     && typeof value.candidateId === "string"
@@ -77,6 +99,17 @@ function isManagedIncident(value: unknown): value is ManagedIncident {
     && value.evidence.every(isParsedLog);
 }
 
+function normalizeIncident(value: unknown): ManagedIncident | null {
+  if (!isManagedIncidentBase(value)) return null;
+  const activity = Array.isArray(value.activity) ? value.activity.filter(isActivity) : [];
+  const unique = activity.filter((event, index) => activity.findIndex((other) => other.id === event.id) === index);
+  if (!unique.some((event) => event.type === "created")) {
+    unique.push({ id: `migrated-created-${value.id}`, type: "created", timestamp: value.createdAt, description: "Investigation created from a detected incident." });
+  }
+  unique.sort((first, second) => Date.parse(first.timestamp) - Date.parse(second.timestamp));
+  return { ...value, activity: unique };
+}
+
 export function readManagedIncidents(storage: IncidentStorage | null = browserStorage()): IncidentStorageRead {
   if (!storage) {
     return { incidents: [], warning: "Session storage is unavailable. Investigations will remain in memory until you leave this page." };
@@ -86,7 +119,7 @@ export function readManagedIncidents(storage: IncidentStorage | null = browserSt
     const serialized = storage.getItem(STORAGE_KEY);
     if (serialized === null) return { incidents: [], warning: null };
     const parsed: unknown = JSON.parse(serialized);
-    if (!isRecord(parsed) || parsed.version !== STORAGE_VERSION || !Array.isArray(parsed.incidents)) {
+    if (!isRecord(parsed) || (parsed.version !== 1 && parsed.version !== STORAGE_VERSION) || !Array.isArray(parsed.incidents)) {
       return { incidents: [], warning: "Saved investigations could not be recognized. A fresh session has started." };
     }
 
@@ -95,13 +128,14 @@ export function readManagedIncidents(storage: IncidentStorage | null = browserSt
     const candidateIds = new Set<string>();
     let skipped = 0;
     for (const item of parsed.incidents) {
-      if (!isManagedIncident(item) || ids.has(item.id) || candidateIds.has(item.candidateId)) {
+      const incident = normalizeIncident(item);
+      if (!incident || ids.has(incident.id) || candidateIds.has(incident.candidateId)) {
         skipped += 1;
         continue;
       }
-      incidents.push(item);
-      ids.add(item.id);
-      candidateIds.add(item.candidateId);
+      incidents.push(incident);
+      ids.add(incident.id);
+      candidateIds.add(incident.candidateId);
     }
 
     return {

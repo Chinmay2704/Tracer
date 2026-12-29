@@ -40,6 +40,17 @@ function PriorityBadge({ priority }: { priority: IncidentPriority }) {
   return <span className={`management-priority priority-${priority.toLowerCase()}`}><span />{priority}</span>;
 }
 
+function InvestigationNotes({ notes, onSave }: { notes: string; onSave: (notes: string) => void }) {
+  const [draft, setDraft] = useState(notes);
+  const dirty = draft !== notes;
+  return <section className="incident-detail-card incident-notes-card"><div className="incident-detail-card-heading"><div><h2>Investigation notes</h2><p>Save a note to add it to the activity history.</p></div><FileText size={14} className="text-slate-500" /></div><textarea aria-label="Investigation notes" placeholder="Add findings, actions taken, or follow-up details…" value={draft} onChange={(event) => setDraft(event.target.value)} /><div className="incident-note-actions"><button type="button" disabled={!dirty} onClick={() => { onSave(draft); }}>Save notes</button><button type="button" disabled={!dirty} onClick={() => setDraft(notes)}>Cancel</button></div></section>;
+}
+
+function ActivityTimeline({ activity }: { activity: ManagedIncident["activity"] }) {
+  const ordered = [...activity].sort((first, second) => Date.parse(first.timestamp) - Date.parse(second.timestamp));
+  return <section className="incident-detail-card incident-timeline"><div className="incident-detail-card-heading"><div><h2>Activity timeline</h2><p>Chronological investigation history</p></div><span className="incident-evidence-count">{ordered.length}</span></div><ol>{ordered.map((event) => <li key={event.id} className={`timeline-event timeline-${event.type}`}><span className="timeline-marker" /><div><div className="timeline-event-heading"><strong>{event.description}</strong><time dateTime={event.timestamp}>{formatTimestamp(event.timestamp)}</time></div>{event.type === "note_added" && <p className="timeline-note">{event.note || "(Empty note)"}</p>}{event.type === "note_updated" && <div className="timeline-note-change"><p><span>Previous</span>{event.previousNote || "(Empty note)"}</p><p><span>Updated</span>{event.note || "(Empty note)"}</p></div>}</div></li>)}</ol></section>;
+}
+
 function IncidentListItem({ incident }: { incident: ManagedIncident }) {
   return (
     <Link href={`/incidents/${incident.id}`} className="incident-list-item">
@@ -122,10 +133,11 @@ export function IncidentDetailView({ incidentId }: { incidentId: string }) {
                 <div className="incident-detail-main">
                   <section className="incident-detail-card"><div className="incident-detail-card-heading"><div><h2>Detection summary</h2><p>Original rule-based candidate snapshot</p></div><span className="incident-result-severity"><span />{incident.candidate.severity}</span></div><div className="incident-summary-grid"><div><span>Occurrences</span><strong>{incident.candidate.occurrenceCount.toLocaleString()}</strong></div><div><span>Detection rule</span><strong>{incident.candidate.ruleId === "repeated-error" ? "Repeated error" : "Error log"}</strong></div><div><span>First occurrence</span><strong>{formatTimestamp(incident.candidate.firstSeen)}</strong></div><div><span>Last occurrence</span><strong>{formatTimestamp(incident.candidate.lastSeen)}</strong></div></div><div className="candidate-id-line"><span>Candidate reference</span><code>{incident.candidateId}</code></div></section>
                   <section className="incident-detail-card"><div className="incident-detail-card-heading"><div><h2>Supporting log evidence</h2><p>Evidence snapshot captured when this investigation was created</p></div><span className="incident-evidence-count">{incident.evidence.length}</span></div>{incident.evidence.length > 0 ? <div className="incident-detail-evidence">{incident.evidence.map((log) => <article key={`${log.id}-${log.timestamp}`}><div className="incident-evidence-line"><code>{log.id}</code><span>{formatTimestamp(log.timestamp)}</span></div><div className="incident-evidence-meta"><span className={`log-severity severity-${log.severity.toLowerCase()}`}><span />{log.severity}</span><span>{log.service || "Unknown service"}</span></div><p>{log.message}</p></article>)}</div> : <div className="incident-evidence-empty">No parsed log entries were available for this candidate.</div>}</section>
+                  <ActivityTimeline activity={incident.activity} />
                 </div>
                 <aside className="incident-detail-sidebar">
                   <section className="incident-detail-card incident-controls-card"><div className="incident-detail-card-heading"><div><h2>Investigation</h2><p>Update the current triage state</p></div></div><label className="incident-field"><span>Status</span><select aria-label="Incident status" value={incident.status} onChange={(event) => updateIncident(incident.id, { status: event.target.value as IncidentStatus })}>{STATUSES.map((status) => <option key={status}>{status}</option>)}</select></label><label className="incident-field"><span>Priority</span><select aria-label="Incident priority" value={incident.priority} onChange={(event) => updateIncident(incident.id, { priority: event.target.value as IncidentPriority })}>{PRIORITIES.map((priority) => <option key={priority}>{priority}</option>)}</select></label><div className="incident-updated-at"><Clock3 size={12} /> Last updated {formatTimestamp(incident.updatedAt)}</div></section>
-                  <section className="incident-detail-card incident-notes-card"><div className="incident-detail-card-heading"><div><h2>Investigation notes</h2><p>Notes are saved in this tab&apos;s session</p></div><FileText size={14} className="text-slate-500" /></div><textarea aria-label="Investigation notes" placeholder="Add findings, actions taken, or follow-up details…" value={incident.notes} onChange={(event) => updateIncident(incident.id, { notes: event.target.value })} /><p className="incident-notes-hint">Changes save automatically.</p></section>
+                  <InvestigationNotes key={`${incident.id}-${incident.createdAt}`} notes={incident.notes} onSave={(notes) => updateIncident(incident.id, { notes })} />
                 </aside>
               </div>
             </>

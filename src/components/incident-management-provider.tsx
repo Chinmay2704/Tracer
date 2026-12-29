@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useReducer, useRef } from "react";
 import { incidentManagementReducer, initialIncidentManagementState } from "@/lib/incident-management/reducer";
 import { readManagedIncidents, writeManagedIncidents } from "@/lib/incident-management/storage";
-import { buildManagedIncident } from "@/lib/incident-management/factory";
+import { buildIncidentActivities, buildManagedIncident } from "@/lib/incident-management/factory";
 import type { IncidentCandidate } from "@/lib/incident-detection/types";
 import type { ParsedLog } from "@/lib/log-parser";
 import type { IncidentManagementState } from "@/lib/incident-management/reducer";
@@ -54,7 +54,12 @@ export function IncidentManagementProvider({ children }: { children: React.React
   }
 
   function updateIncident(incidentId: string, changes: ManagedIncidentChanges) {
-    dispatch({ type: "update", incidentId, changes, updatedAt: new Date().toISOString() });
+    const incident = state.incidents.find((item) => item.id === incidentId);
+    if (!incident) return;
+    const updatedAt = new Date().toISOString();
+    const activities = buildIncidentActivities(incident, changes, updatedAt, createManagementId);
+    if (activities.length === 0) return;
+    dispatch({ type: "update", incidentId, changes, activities, updatedAt });
   }
 
   return (

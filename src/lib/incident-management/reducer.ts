@@ -1,4 +1,4 @@
-import type { ManagedIncident, ManagedIncidentChanges } from "./types.ts";
+import type { IncidentActivity, ManagedIncident, ManagedIncidentChanges } from "./types.ts";
 
 export type IncidentManagementState = {
   incidents: ManagedIncident[];
@@ -9,7 +9,7 @@ export type IncidentManagementState = {
 export type IncidentManagementAction =
   | { type: "hydrate"; incidents: ManagedIncident[]; warning: string | null }
   | { type: "create"; incident: ManagedIncident }
-  | { type: "update"; incidentId: string; changes: ManagedIncidentChanges; updatedAt: string }
+  | { type: "update"; incidentId: string; changes: ManagedIncidentChanges; activities: IncidentActivity[]; updatedAt: string }
   | { type: "persistence-warning"; warning: string | null };
 
 export const initialIncidentManagementState: IncidentManagementState = {
@@ -36,10 +36,10 @@ export function incidentManagementReducer(
         if (incident.id !== action.incidentId) return incident;
         const hasChanges = Object.entries(action.changes).some(([key, value]) => (
           incident[key as keyof ManagedIncident] !== value
-        ));
+        )) && action.activities.length > 0;
         if (!hasChanges) return incident;
         changed = true;
-        return { ...incident, ...action.changes, updatedAt: action.updatedAt };
+        return { ...incident, ...action.changes, activity: [...incident.activity, ...action.activities], updatedAt: action.updatedAt };
       });
       return changed ? { ...state, incidents } : state;
     }
