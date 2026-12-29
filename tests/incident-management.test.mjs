@@ -5,6 +5,7 @@ import { parseLogContent } from "../src/lib/log-parser.ts";
 import { buildIncidentActivities, buildManagedIncident } from "../src/lib/incident-management/factory.ts";
 import { incidentManagementReducer, initialIncidentManagementState } from "../src/lib/incident-management/reducer.ts";
 import { readManagedIncidents, writeManagedIncidents } from "../src/lib/incident-management/storage.ts";
+import { formatTimestampInIST } from "../src/lib/format-timestamp.ts";
 
 const FIRST_TIME = "2026-12-17T10:00:00.000Z";
 
@@ -153,4 +154,10 @@ test("keeps managed investigations independent from replaced or removed upload d
   assert.equal(removedUploadSnapshot, null);
   assert.equal(state.incidents[0].id, originalIncident.id);
   assert.deepEqual(state.incidents[0].evidence, originalLogs);
+});
+
+test("formats valid timestamps in IST and handles invalid or missing values", () => {
+  assert.equal(formatTimestampInIST("2026-12-29T08:19:55.000Z"), "29 Dec 2026, 01:49:55 PM IST");
+  assert.equal(formatTimestampInIST(null), "Unknown");
+  assert.equal(formatTimestampInIST("invalid"), "Unknown");
 });

@@ -6,6 +6,7 @@ import { ArrowRight, Check, ChevronDown, CircleAlert, Clock3, FileText, Plus, Sh
 import type { IncidentCandidate } from "@/lib/incident-detection/types";
 import type { ManagedIncident } from "@/lib/incident-management/types";
 import type { CreateIncidentResult } from "@/lib/incident-management/types";
+import { formatTimestampInIST } from "@/lib/format-timestamp";
 
 function IncidentCard({
   incident,
@@ -41,8 +42,8 @@ function IncidentCard({
           <span className="incident-time-range">
             <Clock3 size={12} />
             <span>
-              <span>{incident.firstSeen ?? "Unknown first occurrence"}</span>
-              <span>{incident.lastSeen ?? "Unknown last occurrence"}</span>
+              <span>{formatTimestampInIST(incident.firstSeen)} · First occurrence</span>
+              <span>{formatTimestampInIST(incident.lastSeen)} · Last occurrence</span>
             </span>
           </span>
         </summary>
@@ -51,7 +52,7 @@ function IncidentCard({
           {incident.evidence.map((evidence) => (
             <div className="incident-evidence-row" key={`${incident.id}-${evidence.logId}`}>
               <span className="evidence-log-id">{evidence.logId}</span>
-              <span className="evidence-timestamp">{evidence.timestamp ?? "Timestamp unavailable"}</span>
+              <span className="evidence-timestamp">{formatTimestampInIST(evidence.timestamp)}</span>
             </div>
           ))}
         </div>
